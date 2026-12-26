@@ -116,19 +116,18 @@ impl Session {
                 .file_stem()
                 .and_then(|s| s.to_str())
                 .and_then(|s| Uuid::parse_str(s).ok())
+                && let Ok(session) = Self::load(root, id, workspace)
             {
-                if let Ok(session) = Self::load(root, id, workspace) {
-                    println!(
-                        "{}  {}  {} messages  last run: {}",
-                        id,
-                        session.title.as_deref().unwrap_or("untitled"),
-                        session.transcript.len(),
-                        session
-                            .last_run
-                            .map(|id| id.to_string())
-                            .unwrap_or_else(|| "none".into())
-                    );
-                }
+                println!(
+                    "{}  {}  {} messages  last run: {}",
+                    id,
+                    session.title.as_deref().unwrap_or("untitled"),
+                    session.transcript.len(),
+                    session
+                        .last_run
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "none".into())
+                );
             }
         }
         Ok(())

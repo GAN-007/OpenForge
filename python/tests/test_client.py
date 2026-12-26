@@ -5,6 +5,26 @@ from openforge_sdk.client import OpenForgeClient, OpenForgeError
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("url", ["http://127.0.0.1:8765", "http://localhost:8765", "http://[::1]:8765"])
+async def test_loopback_daemon_ignores_inherited_proxy(monkeypatch, url):
+    monkeypatch.setenv("all_proxy", "socks5h://127.0.0.1:1")
+    monkeypatch.setenv("no_proxy", "")
+    async with OpenForgeClient(base_url=url, api_token="test-token") as client:
+        assert not client._client.trust_env
+        assert client._client.headers["authorization"] == "Bearer test-token"
+
+
+@pytest.mark.asyncio
+async def test_remote_daemon_preserves_environment_override(monkeypatch):
+    for name in ("all_proxy", "http_proxy", "https_proxy", "ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY"):
+        monkeypatch.setenv(name, "http://127.0.0.1:1")
+    async with OpenForgeClient(base_url="https://daemon.example.test") as client:
+        assert client._client.trust_env
+    async with OpenForgeClient(base_url="https://daemon.example.test", trust_env=False) as client:
+        assert not client._client.trust_env
+
+
+@pytest.mark.asyncio
 async def test_rpc_surfaces_daemon_error(monkeypatch):
     async def fake_post(*args, **kwargs):
         return httpx.Response(

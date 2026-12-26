@@ -33,7 +33,7 @@ The CLI now connects to the shared daemon by default, including the Sevi connect
 
 Requirements:
 
-- Rust 1.88 or newer;
+- Rust 1.89 or newer;
 - Git;
 - one configured model provider;
 - Docker when using autonomous mode;
