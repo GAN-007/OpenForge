@@ -61,13 +61,13 @@ elif [[ -z "${CARGO_HOME:-}" && -x "$ROOT/.venv/cargo/bin/cargo" ]]; then
 fi
 export PATH="$TOOLS/node/bin:$TOOLS/pnpm/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 node_ok() { command -v node >/dev/null && node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>=22 && (a!==22 || b>=12)?0:1)' >/dev/null 2>&1; }
-rust_ok() { command -v rustc >/dev/null && rustc --version | awk '{split($2,v,".");exit !(v[1]>1 || (v[1]==1 && v[2]>=88))}'; }
+rust_ok() { command -v rustc >/dev/null && rustc --version | awk '{split($2,v,".");exit !(v[1]>1 || (v[1]==1 && v[2]>=89))}'; }
 if ((CHECK)); then
   for tool in git gh curl python3 cc pkg-config cargo rustc node pnpm; do
     if command -v "$tool" >/dev/null; then printf '%-12s %s\n' "$tool" "$(command -v "$tool")"; else printf '%-12s MISSING\n' "$tool"; fi
   done
   node_ok && echo 'Node >=22.12: OK' || echo 'Node >=22.12: REQUIRED'
-  rust_ok && echo 'Rust >=1.88: OK' || echo 'Rust >=1.88: REQUIRED'
+  rust_ok && echo 'Rust >=1.89: OK' || echo 'Rust >=1.89: REQUIRED'
   if [[ "$INTERFACE" == gui ]]; then pkg-config --exists webkit2gtk-4.1 2>/dev/null && echo 'WebKitGTK 4.1: OK' || echo 'WebKitGTK 4.1 development libraries: REQUIRED on Linux'; fi
   exit 0
 fi
@@ -100,7 +100,7 @@ if ((INSTALL)); then
     export CARGO_HOME="${CARGO_HOME:-$TOOLS/cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$TOOLS/rustup}"
     export PATH="$CARGO_HOME/bin:$PATH"
     curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o "$TOOLS/rustup-init.sh"
-    sh "$TOOLS/rustup-init.sh" -y --no-modify-path --profile minimal --default-toolchain 1.88.0
+    sh "$TOOLS/rustup-init.sh" -y --no-modify-path --profile minimal --default-toolchain 1.89.0
   fi
   if ! node_ok; then
     case "$(uname -s)" in Linux) node_os=linux;; Darwin) node_os=darwin;; *) echo 'Install Node.js >=22.12 for this OS.' >&2; exit 1;; esac
@@ -137,7 +137,7 @@ PY
 fi
 for tool in git python3 cargo node pnpm; do command -v "$tool" >/dev/null || { echo "Missing $tool; rerun without --skip-install." >&2; exit 1; }; done
 node_ok || { echo 'Node >=22.12 is required.' >&2; exit 1; }
-rust_ok || { echo 'Rust >=1.88 is required.' >&2; exit 1; }
+rust_ok || { echo 'Rust >=1.89 is required.' >&2; exit 1; }
 python3 -c 'import sys; assert sys.version_info >= (3,10), "Python >=3.10 required"'
 cd -- "$ROOT"
 export CARGO_TARGET_DIR="$ROOT/target"

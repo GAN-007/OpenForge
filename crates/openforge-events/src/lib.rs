@@ -33,13 +33,13 @@ pub fn verify_event_chain(events: &[EventEnvelope]) -> Result<EventIntegrityRepo
     let mut previous_sequence: Option<i64> = None;
 
     for event in events {
-        if let Some(sequence) = previous_sequence {
-            if event.sequence <= sequence {
-                violations.push(format!(
-                    "sequence {} is not strictly greater than {}",
-                    event.sequence, sequence
-                ));
-            }
+        if let Some(sequence) = previous_sequence
+            && event.sequence <= sequence
+        {
+            violations.push(format!(
+                "sequence {} is not strictly greater than {}",
+                event.sequence, sequence
+            ));
         }
 
         if event.previous_event_hash.as_deref() != previous_hash {

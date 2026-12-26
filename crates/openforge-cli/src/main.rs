@@ -725,8 +725,8 @@ async fn chat(
                 objective.push_str("\n\nPERSISTENT GOAL\n");
                 objective.push_str(goal);
             }
-            if let Some(personality) = session.personality.as_deref() {
-                if personality != "none" {
+            if let Some(personality) = session.personality.as_deref()
+                && personality != "none" {
                     objective.push_str("\n\nRESPONSE STYLE\n");
                     objective.push_str(match personality {
                         "friendly" => "Be warm, clear, and collaborative while remaining technically precise.",
@@ -734,7 +734,6 @@ async fn chat(
                         _ => "",
                     });
                 }
-            }
             append_mentions(&mut objective, &session)?;
             let instructions = repo.join("AGENTS.md");
             if instructions.exists() {
