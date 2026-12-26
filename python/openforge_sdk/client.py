@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import ipaddress
 import itertools
 import json
 import sys
@@ -25,14 +26,26 @@ class OpenForgeClient:
         base_url: str = "http://127.0.0.1:8765",
         timeout: float = 30.0,
         api_token: str | None = None,
+        *,
+        trust_env: bool | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        # Keep local daemon requests direct by default. Inherited HTTP/SOCKS proxies
+        # can divert bearer tokens and prevent startup when their optional extras are missing.
+        if trust_env is None:
+            host = httpx.URL(self.base_url).host
+            try:
+                loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                loopback = host.rstrip(".").lower() == "localhost"
+            trust_env = not loopback
         self._ids = itertools.count(1)
         headers = {"authorization": f"Bearer {api_token}"} if api_token else None
         self._client = httpx.AsyncClient(
             base_url=self.base_url,
             timeout=timeout,
             headers=headers,
+            trust_env=trust_env,
         )
 
     async def __aenter__(self) -> Self:

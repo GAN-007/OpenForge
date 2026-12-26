@@ -96,6 +96,8 @@ async with OpenForgeClient(api_token=token) as client:
         last_sequence = event["sequence"]
 ```
 
+The Python SDK sends loopback daemon requests directly by default instead of inheriting HTTP/SOCKS proxies. Non-loopback destinations continue to use environment configuration; pass `trust_env=False` to explicitly disable it or `trust_env=True` to opt in to custom environment routing.
+
 Generators report failures to the caller; reconnect policy is caller-owned. The web console reconnects after three seconds and displays the latest 500 events. Full history remains available through paginated reads. Disable buffering and configure sufficient idle timeouts in reverse proxies.
 
 `event/verify` validates the global hash chain. It refuses ledgers above its 100,000-event bound rather than reporting a valid partial prefix. Incremental verification is future work.
