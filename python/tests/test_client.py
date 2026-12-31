@@ -5,7 +5,9 @@ from openforge_sdk.client import OpenForgeClient, OpenForgeError
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("url", ["http://127.0.0.1:8765", "http://localhost:8765", "http://[::1]:8765"])
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1:8765", "http://localhost:8765", "http://[::1]:8765"]
+)
 async def test_loopback_daemon_ignores_inherited_proxy(monkeypatch, url):
     monkeypatch.setenv("all_proxy", "socks5h://127.0.0.1:1")
     monkeypatch.setenv("no_proxy", "")
@@ -16,7 +18,14 @@ async def test_loopback_daemon_ignores_inherited_proxy(monkeypatch, url):
 
 @pytest.mark.asyncio
 async def test_remote_daemon_preserves_environment_override(monkeypatch):
-    for name in ("all_proxy", "http_proxy", "https_proxy", "ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY"):
+    for name in (
+        "all_proxy",
+        "http_proxy",
+        "https_proxy",
+        "ALL_PROXY",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+    ):
         monkeypatch.setenv(name, "http://127.0.0.1:1")
     async with OpenForgeClient(base_url="https://daemon.example.test") as client:
         assert client._client.trust_env
