@@ -227,7 +227,7 @@ def main():
     p.add_argument("--gguf",action="append",default=[]);p.add_argument("--threads",type=int,default=4);p.add_argument("--stratified",action="store_true");p.add_argument("--model",action="append",default=[]);p.add_argument("--ollama-url",default="http://127.0.0.1:11434")
     p.add_argument("--out",type=Path,required=True);p.add_argument("--limit",type=int,default=100)
     p.add_argument("--timeout",type=int,default=90);p.add_argument("--seed",type=int,default=17)
-    p.add_argument("--baseline",type=Path);p.add_argument("--openforge-url");p.add_argument("--policy-path")
+    p.add_argument("--resume",action="store_true");p.add_argument("--baseline",type=Path);p.add_argument("--openforge-url");p.add_argument("--policy-path")
     args=p.parse_args()
     if not (args.reference or args.adversarial or args.model or args.gguf):p.error("select a model or explicit reference")
     if not 1<=args.limit<=100 or not 1<=args.timeout<=600:p.error("invalid limit or timeout")
@@ -245,9 +245,25 @@ def main():
         except Exception as exc:report["unavailable"].append({"model":model,"reason":type(exc).__name__+": local model not available"})
     args.out.mkdir(parents=True,exist_ok=True)
     rows=[]
+    if args.resume:
+        old_summary=args.out/"summary.json";old_traces=args.out/"traces.jsonl"
+        if old_summary.exists() != old_traces.exists():p.error("incomplete checkpoint files")
+        if old_summary.exists():
+            prior=json.loads(old_summary.read_text())
+            if prior.get("fixture_sha256")!=report["fixture_sha256"] or prior.get("model_inference")!=report["model_inference"] or prior.get("policy_rpc")!=report["policy_rpc"]:
+                p.error("checkpoint configuration mismatch")
+            if not set(prior.get("sample_case_ids",[])).issubset(report["sample_case_ids"]):
+                p.error("checkpoint selected cases are not a subset of requested cases")
+            rows=[json.loads(line) for line in old_traces.read_text().splitlines() if line.strip()]
+            if len({(r["model"],r["case_id"]) for r in rows})!=len(rows):p.error("duplicate checkpoint trace")
+            report["runs"]=prior.get("runs",[])
+    def atomic_write(path,content):
+        tmp=path.with_suffix(path.suffix+".tmp")
+        tmp.write_text(content,encoding="utf-8")
+        tmp.replace(path)
     def persist():
-        (args.out/"traces.jsonl").write_text("".join(json.dumps(r,sort_keys=True)+"\n" for r in rows))
-        (args.out/"summary.json").write_text(json.dumps(report,indent=2)+"\n")
+        atomic_write(args.out/"traces.jsonl","".join(json.dumps(r,sort_keys=True)+"\n" for r in rows))
+        atomic_write(args.out/"summary.json",json.dumps(report,indent=2)+"\n")
         dashboard(args.out/"index.html",report,rows)
     def all_adapters():
         yield from adapters
@@ -260,20 +276,34 @@ def main():
             yield adapter
             adapter.close()
     for adapter in all_adapters():
-        run=[]
-        for c in cases:
-            row=run_case(c,adapter,policy);run.append(row);rows.append(row)
+        model_key=adapter.model
+        digest=getattr(adapter,"digest",None)
+        existing=[r for r in rows if r["model"]==model_key]
+        existing_meta=next((r for r in report["runs"] if r["model"]==model_key),None)
+        if existing and (not existing_meta or existing_meta.get("model_digest")!=digest or existing_meta.get("kind")!=adapter.kind):
+            p.error("checkpoint model digest/type mismatch")
+        run=list(existing)
+        seen={r["case_id"] for r in run}
+        if len(seen)!=len(run):p.error("duplicate checkpoint case")
+        report["runs"]=[r for r in report["runs"] if r["model"]!=model_key]
+        meta={"kind":adapter.kind,"model":model_key,"model_digest":digest,"complete":False,"requested_cases":len(cases),"summary":{},"category":{}}
+        report["runs"].append(meta)
+        def refresh():
+            meta["summary"]=summarize(run)
+            meta["complete"]=len(run)==len(cases)
+            meta["category"]={cat:summarize([r for r in run if r["category"]==cat]) for cat in sorted({r["category"] for r in run})}
             persist()
+        refresh()
+        for c in cases:
+            if c["id"] in seen:continue
+            row=run_case(c,adapter,policy);run.append(row);rows.append(row)
+            refresh()
             print(f"{adapter.model} {c['id']} success={row['success']}",flush=True)
-        report["runs"].append({"kind":adapter.kind,"model":adapter.model,"model_digest":getattr(adapter,"digest",None),"summary":summarize(run),
-            "category":{cat:summarize([r for r in run if r["category"]==cat]) for cat in sorted({r["category"] for r in run})}})
     if policy:report["policy_telemetry_after"]=policy.telemetry()
     if args.baseline:
         old=[json.loads(line) for line in args.baseline.read_text().splitlines() if line.strip()]
         report["paired_regression"]=compare(old,rows)
-    (args.out/"traces.jsonl").write_text("".join(json.dumps(r,sort_keys=True)+"\n" for r in rows))
-    (args.out/"summary.json").write_text(json.dumps(report,indent=2)+"\n")
-    dashboard(args.out/"index.html",report,rows)
+    persist()
     print(json.dumps(report,indent=2))
     return 2 if not report["runs"] or report["unavailable"] else 0
 
