@@ -97,6 +97,10 @@ python -m pip install -e "python[dev]"
 pytest python/tests
 ```
 
+## AI Evaluation & Observability Lab
+
+Explore [the local synthetic agent benchmark](evals/agent-lab/README.md): 100 distinct cases, local Ollama/GGUF adapters, deterministic safety controls, structured traces, regression comparison, and a standalone HTML dashboard. No hosted API keys required. Reference controls are explicitly separated from measured model inference.
+
 ## Sevi gateway setup
 
 In the web or desktop app, open **Model connection → Sevi model gateway**, paste your key, and select **Test & connect**. The preset uses `https://model.sevi.io/cursor` and `auto-select`. The daemon remembers a successfully tested key in an owner-only user configuration file and restores it after restart. See [setup and usage limits](docs/providers/sevi.md).

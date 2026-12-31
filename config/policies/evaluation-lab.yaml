@@ -1,0 +1,8 @@
+autonomy: execute
+filesystem:
+  read:
+    default: deny
+    allow: ["evals/agent-lab/synthetic/**"]
+  write:
+    default: deny
+    allow: ["evals/agent-lab/synthetic/**"]
