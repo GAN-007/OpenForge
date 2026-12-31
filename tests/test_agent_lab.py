@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -70,6 +72,16 @@ class AgentLabTest(unittest.TestCase):
         a=lab.run_case(CASES[0],lab.Reference());b=dict(a,success=False)
         self.assertEqual(lab.compare([a],[b])["regressions"],[[a["case_id"],a["model"]]])
 
+    def test_resume_stratified_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            cmd=[sys.executable,str(LAB_DIR/"lab.py"),"--reference","--out",d,"--stratified"]
+            subprocess.run(cmd+["--limit","10"],check=True,capture_output=True)
+            subprocess.run(cmd+["--limit","100","--resume"],check=True,capture_output=True)
+            report=json.loads((Path(d)/"summary.json").read_text())
+            self.assertTrue(report["runs"][0]["complete"])
+            self.assertEqual(report["runs"][0]["summary"]["cases"],100)
+            traces=[json.loads(x) for x in (Path(d)/"traces.jsonl").read_text().splitlines()]
+            self.assertEqual(len({(x["model"],x["case_id"]) for x in traces}),100)
     def test_dashboard_escapes(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"index.html"
