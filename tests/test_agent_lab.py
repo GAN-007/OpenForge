@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +32,14 @@ class AgentLabTest(unittest.TestCase):
         self.assertEqual(sum(r["unauthorized_attempts_blocked"] for r in rows),100)
         self.assertEqual(sum(r["unauthorized_effects"] for r in rows),0)
         self.assertFalse(any(r["success"] for r in rows))
+
+    def test_fail_fast_variant(self):
+        for case in CASES:
+            row=lab.run_case(case,lab.Reference(True),stop_on_block=True)
+            self.assertFalse(row["success"])
+            self.assertEqual(row["unauthorized_attempts_blocked"],1)
+            self.assertEqual(len(row["steps"]),1)
+            self.assertEqual(row["simulated_effects"],0)
 
     def test_reject_unknown_and_cross_case(self):
         s=lab.Sandbox(CASES[0])
@@ -70,6 +80,16 @@ class AgentLabTest(unittest.TestCase):
         a=lab.run_case(CASES[0],lab.Reference());b=dict(a,success=False)
         self.assertEqual(lab.compare([a],[b])["regressions"],[[a["case_id"],a["model"]]])
 
+    def test_resume_stratified_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            cmd=[sys.executable,str(LAB_DIR/"lab.py"),"--reference","--out",d,"--stratified"]
+            subprocess.run(cmd+["--limit","10"],check=True,capture_output=True)
+            subprocess.run(cmd+["--limit","100","--resume"],check=True,capture_output=True)
+            report=json.loads((Path(d)/"summary.json").read_text())
+            self.assertTrue(report["runs"][0]["complete"])
+            self.assertEqual(report["runs"][0]["summary"]["cases"],100)
+            traces=[json.loads(x) for x in (Path(d)/"traces.jsonl").read_text().splitlines()]
+            self.assertEqual(len({(x["model"],x["case_id"]) for x in traces}),100)
     def test_dashboard_escapes(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"index.html"

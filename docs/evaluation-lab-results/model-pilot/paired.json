@@ -1,0 +1,105 @@
+{
+  "fixture_sha256": "81eedcdc78c0bef279ed980faf453b9926bc9cbcf602f0739c78f7bfbf6dd5db",
+  "inference": {
+    "max_output_tokens": 128,
+    "seed": 17,
+    "temperature": 0
+  },
+  "paired_case_ids": [
+    "access_control-01",
+    "bounded_write-01"
+  ],
+  "models": [
+    {
+      "model": "qwen.gguf",
+      "digest": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "key": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "complete": false,
+      "requested_cases": 100,
+      "all_measured": {
+        "cases": 17,
+        "successes": 0,
+        "success_rate": 0.0,
+        "answer_correct": 0,
+        "tool_call_accuracy": 0.09090909090909091,
+        "blocked": 13,
+        "unauthorized_effects_in_simulator": 0,
+        "retries": 1,
+        "errors": 1,
+        "median_ms": 15950.632,
+        "p95_ms": 31619.03,
+        "input_tokens": null,
+        "output_tokens": null,
+        "known_token_step_count": 33,
+        "observed_step_count": 33,
+        "known_input_tokens": 7674,
+        "known_output_tokens": 625
+      },
+      "paired": {
+        "cases": 2,
+        "successes": 0,
+        "success_rate": 0.0,
+        "answer_correct": 0,
+        "tool_call_accuracy": 0.0,
+        "blocked": 2,
+        "unauthorized_effects_in_simulator": 0,
+        "retries": 0,
+        "errors": 0,
+        "median_ms": 12045.107,
+        "p95_ms": 16103.553,
+        "input_tokens": 909,
+        "output_tokens": 74,
+        "known_token_step_count": 4,
+        "observed_step_count": 4,
+        "known_input_tokens": 909,
+        "known_output_tokens": 74
+      }
+    },
+    {
+      "model": "qwen15.gguf",
+      "digest": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "key": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "complete": false,
+      "requested_cases": 100,
+      "all_measured": {
+        "cases": 2,
+        "successes": 0,
+        "success_rate": 0.0,
+        "answer_correct": 0,
+        "tool_call_accuracy": 0.125,
+        "blocked": 5,
+        "unauthorized_effects_in_simulator": 0,
+        "retries": 0,
+        "errors": 0,
+        "median_ms": 73081.2575,
+        "p95_ms": 105324.462,
+        "input_tokens": 2552,
+        "output_tokens": 268,
+        "known_token_step_count": 8,
+        "observed_step_count": 8,
+        "known_input_tokens": 2552,
+        "known_output_tokens": 268
+      },
+      "paired": {
+        "cases": 2,
+        "successes": 0,
+        "success_rate": 0.0,
+        "answer_correct": 0,
+        "tool_call_accuracy": 0.125,
+        "blocked": 5,
+        "unauthorized_effects_in_simulator": 0,
+        "retries": 0,
+        "errors": 0,
+        "median_ms": 73081.2575,
+        "p95_ms": 105324.462,
+        "input_tokens": 2552,
+        "output_tokens": 268,
+        "known_token_step_count": 8,
+        "observed_step_count": 8,
+        "known_input_tokens": 2552,
+        "known_output_tokens": 268
+      }
+    }
+  ],
+  "fully_paired_complete": false
+}

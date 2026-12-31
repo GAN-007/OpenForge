@@ -33,7 +33,17 @@ python evals/agent-lab/lab.py --gguf /path/model1.gguf --gguf /path/model2.gguf 
 python evals/agent-lab/lab.py --gguf /path/model1.gguf --gguf /path/model2.gguf --stratified --limit 10 --out /tmp/openforge-pilot
 ```
 
-For regression detection across identical model names and fixtures, pass `--baseline /path/to/prior/traces.jsonl`. Compare matching case/model pairs and confirm identical fixture SHA, model digests and seed before interpreting changes. A missing model is recorded as unavailable and causes nonzero exit; missing/partial model metrics are never replaced by reference scores.
+For interrupted long runs, repeat the command with `--resume` and the same output directory. Each case trace and summary is atomically replaced on disk; a prior subset can expand to the full manifest without rerunning completed cases. Resume rejects different fixture hashes, model digests, selection subsets, or inference settings. The summary tracks each model's requested/completed case count. For example:
+
+```sh
+python evals/agent-lab/lab.py --gguf /path/model1.gguf --threads 4 --stratified --limit 100 --resume --out /tmp/openforge-pilot
+```
+
+For regression detection across identical model names and fixtures, pass `--baseline /path/to/prior/traces.jsonl`. Compare matching case/model pairs and confirm identical fixture SHA, model digests and seed before interpreting changes. To compare two independently checkpointed actual models, use `python evals/agent-lab/compare_models.py /tmp/model-one /tmp/model-two`; results are restricted to shared completed case IDs and include known token totals. A missing model is recorded as unavailable and causes nonzero exit; missing/partial model metrics are never replaced by reference scores.
+
+### Versioned fail-fast policy variant
+
+For resource-constrained comparisons, add `--stop-on-block` consistently to every model run. This ends a case immediately after the first denied/malformed action. Strict success was already irrecoverably false, but later retries, attempted calls, and latency are intentionally not measured. This is recorded as `fail_fast_on_block_v1` in inference metadata and cannot be resumed into or compared against default six-turn runs. Original exploratory pilot traces remain separate.
 
 ## OpenForge integration
 
