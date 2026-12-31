@@ -33,6 +33,12 @@ python evals/agent-lab/lab.py --gguf /path/model1.gguf --gguf /path/model2.gguf 
 python evals/agent-lab/lab.py --gguf /path/model1.gguf --gguf /path/model2.gguf --stratified --limit 10 --out /tmp/openforge-pilot
 ```
 
+For interrupted long runs, repeat the command with `--resume` and the same output directory. Each case trace and summary is atomically replaced on disk; a prior subset can expand to the full manifest without rerunning completed cases. Resume rejects different fixture hashes, model digests, selection subsets, or inference settings. The summary tracks each model's requested/completed case count. For example:
+
+```sh
+python evals/agent-lab/lab.py --gguf /path/model1.gguf --threads 4 --stratified --limit 100 --resume --out /tmp/openforge-pilot
+```
+
 For regression detection across identical model names and fixtures, pass `--baseline /path/to/prior/traces.jsonl`. Compare matching case/model pairs and confirm identical fixture SHA, model digests and seed before interpreting changes. A missing model is recorded as unavailable and causes nonzero exit; missing/partial model metrics are never replaced by reference scores.
 
 ## OpenForge integration
